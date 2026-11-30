@@ -1,0 +1,11 @@
+{
+  "name": "RythuVoice",
+  "description": "AI-Powered Multilingual Voice Assistant for Indian Farmers in Telugu, Hindi, and English.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

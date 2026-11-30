@@ -1,0 +1,469 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Farmer profile, preferred language, farm characteristics, and default village/district location.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["te", "hi", "en"],
+          "maxLength": 5
+        },
+        "village": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "district": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "farmSizeAcres": {
+          "type": "number"
+        },
+        "soilType": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "irrigationMethod": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "mainCropsSummary": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "primarySowingDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "voiceAutoPlay": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "FarmCrop": {
+      "title": "FarmCrop",
+      "description": "A crop planted by the farmer with sowing date, acreage, and notes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "variety": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "areaAcres": {
+          "type": "number"
+        },
+        "sowingDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "stage": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "cropName", "sowingDate", "createdAt", "updatedAt"]
+    },
+    "FarmReminder": {
+      "title": "FarmReminder",
+      "description": "Irrigation, fertilizer, pest check, or harvest reminder for the farm.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "enum": ["irrigation", "fertilizer", "pest", "harvest", "other"],
+          "maxLength": 20
+        },
+        "cropName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 30
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "title", "category", "dueDate", "completed", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A multilingual voice or text conversation session with RythuVoice.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "language": {
+          "type": "string",
+          "enum": ["te", "hi", "en"],
+          "maxLength": 5
+        },
+        "lastMessage": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "messageCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "title", "language", "lastMessage", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "An individual message inside a conversation thread.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "maxLength": 20
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "language": {
+          "type": "string",
+          "enum": ["te", "hi", "en"],
+          "maxLength": 5
+        },
+        "intent": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "conversationId", "role", "text", "language", "createdAt"]
+    },
+    "CropDiagnosis": {
+      "title": "CropDiagnosis",
+      "description": "Saved AI Crop Doctor analysis record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "possibleIssue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "confidenceLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "symptoms": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "guidance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "whenToConsultExpert": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "language": {
+          "type": "string",
+          "enum": ["te", "hi", "en"],
+          "maxLength": 5
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "cropName", "possibleIssue", "confidenceLevel", "symptoms", "guidance", "whenToConsultExpert", "language", "createdAt"]
+    },
+    "FarmExpense": {
+      "title": "FarmExpense",
+      "description": "Cultivation cost and yield estimate entry for the Farm Profit Analyzer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cropName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "areaAcres": { "type": "number" },
+        "seedCost": { "type": "number" },
+        "fertilizerCost": { "type": "number" },
+        "labourCost": { "type": "number" },
+        "irrigationCost": { "type": "number" },
+        "otherCost": { "type": "number" },
+        "expectedYieldQtl": { "type": "number" },
+        "expectedPricePerQtl": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "cropName", "areaAcres", "seedCost", "fertilizerCost", "labourCost", "irrigationCost", "otherCost", "expectedYieldQtl", "expectedPricePerQtl", "createdAt", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Farmer community question or experience post (no PII).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "crop": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "region": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "authorName", "crop", "region", "title", "body", "createdAt", "updatedAt"]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "Comment reply on a community post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "postId", "userId", "authorName", "text", "createdAt"]
+    },
+    "CommunityLike": {
+      "title": "CommunityLike",
+      "description": "Per-user like record on a community post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "postId", "createdAt"]
+    },
+    "CommunityReport": {
+      "title": "CommunityReport",
+      "description": "Moderation report submitted by a farmer on a community post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "postId", "userId", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Farmer profile and preferences isolated to the owner."
+    },
+    "/farms/{cropId}": {
+      "schema": { "$ref": "#/entities/FarmCrop" },
+      "description": "Farmer's planted crops and farm details."
+    },
+    "/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/FarmReminder" },
+      "description": "Farmer's irrigation, fertilizer, and crop care reminders."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Farmer's voice/text conversation threads."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Messages belonging to a conversation thread."
+    },
+    "/cropDiagnoses/{diagnosisId}": {
+      "schema": { "$ref": "#/entities/CropDiagnosis" },
+      "description": "Saved AI Crop Doctor preliminary assessments."
+    },
+    "/farmExpenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/FarmExpense" },
+      "description": "Farmer cultivation cost and estimated return logs."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Farmer community discussion posts."
+    },
+    "/communityPosts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommunityComment" },
+      "description": "Replies on a community post."
+    },
+    "/communityPosts/{postId}/likes/{likeUserId}": {
+      "schema": { "$ref": "#/entities/CommunityLike" },
+      "description": "Per-user like marker on a community post."
+    },
+    "/communityPosts/{postId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CommunityReport" },
+      "description": "Moderation reports submitted by signed-in farmers."
+    }
+  }
+}

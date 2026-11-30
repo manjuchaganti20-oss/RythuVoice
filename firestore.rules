@@ -1,0 +1,447 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang.size() <= 5 && lang in ['te', 'hi', 'en'];
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedCost(val, maxVal) {
+      return val is number && val >= 0 && val <= maxVal;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'preferredLanguage',
+          'village', 'district', 'state', 'farmSizeAcres', 'soilType',
+          'irrigationMethod', 'mainCropsSummary', 'primarySowingDate',
+          'voiceAutoPlay', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isValidLanguage(data.preferredLanguage)
+        && isValidOptionalString(data, 'displayName', 100)
+        && isValidOptionalString(data, 'email', 200)
+        && isValidOptionalString(data, 'village', 100)
+        && isValidOptionalString(data, 'district', 100)
+        && isValidOptionalString(data, 'state', 80)
+        && isValidOptionalString(data, 'soilType', 80)
+        && isValidOptionalString(data, 'irrigationMethod', 60)
+        && isValidOptionalString(data, 'mainCropsSummary', 200)
+        && isValidOptionalString(data, 'primarySowingDate', 20)
+        && (!('farmSizeAcres' in data) || isBoundedCost(data.farmSizeAcres, 10000))
+        && (!('voiceAutoPlay' in data) || data.voiceAutoPlay is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFarmCrop(data, cropId) {
+      return data.keys().hasAll(['id', 'userId', 'cropName', 'sowingDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'cropName', 'variety', 'areaAcres',
+          'sowingDate', 'stage', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.id == cropId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.cropName is string && data.cropName.size() >= 1 && data.cropName.size() <= 100
+        && data.sowingDate is string && data.sowingDate.size() >= 4 && data.sowingDate.size() <= 20
+        && isValidOptionalString(data, 'variety', 100)
+        && isValidOptionalString(data, 'stage', 60)
+        && isValidOptionalString(data, 'notes', 500)
+        && (!('areaAcres' in data) || isBoundedCost(data.areaAcres, 10000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFarmReminder(data, reminderId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'category', 'dueDate', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'category', 'cropName',
+          'dueDate', 'completed', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.id == reminderId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 150
+        && data.category is string && data.category.size() <= 20 && data.category in ['irrigation', 'fertilizer', 'pest', 'harvest', 'other']
+        && data.dueDate is string && data.dueDate.size() >= 4 && data.dueDate.size() <= 30
+        && data.completed is bool
+        && isValidOptionalString(data, 'cropName', 100)
+        && isValidOptionalString(data, 'notes', 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data, conversationId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'language', 'lastMessage', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'language', 'lastMessage',
+          'messageCount', 'createdAt', 'updatedAt'
+        ])
+        && data.id == conversationId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 150
+        && isValidLanguage(data.language)
+        && data.lastMessage is string && data.lastMessage.size() <= 500
+        && data.messageCount is number && data.messageCount >= 0 && data.messageCount <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversationMessage(data, conversationId, messageId) {
+      return data.keys().hasAll(['id', 'userId', 'conversationId', 'role', 'text', 'language', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'conversationId', 'role', 'text',
+          'language', 'intent', 'createdAt'
+        ])
+        && data.id == messageId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.conversationId == conversationId
+        && isValidId(data.conversationId)
+        && data.role is string && data.role.size() <= 20 && data.role in ['user', 'assistant']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 4000
+        && isValidLanguage(data.language)
+        && isValidOptionalString(data, 'intent', 60)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCropDiagnosis(data, diagnosisId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'cropName', 'possibleIssue', 'confidenceLevel',
+          'symptoms', 'guidance', 'whenToConsultExpert', 'language', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'cropName', 'possibleIssue', 'confidenceLevel',
+          'symptoms', 'guidance', 'whenToConsultExpert', 'language', 'createdAt'
+        ])
+        && data.id == diagnosisId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.cropName is string && data.cropName.size() >= 1 && data.cropName.size() <= 100
+        && data.possibleIssue is string && data.possibleIssue.size() >= 1 && data.possibleIssue.size() <= 200
+        && data.confidenceLevel is string && data.confidenceLevel.size() >= 1 && data.confidenceLevel.size() <= 60
+        && data.symptoms is string && data.symptoms.size() >= 1 && data.symptoms.size() <= 1000
+        && data.guidance is string && data.guidance.size() >= 1 && data.guidance.size() <= 2000
+        && data.whenToConsultExpert is string && data.whenToConsultExpert.size() >= 1 && data.whenToConsultExpert.size() <= 600
+        && isValidLanguage(data.language)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFarmExpense(data, expenseId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'cropName', 'areaAcres', 'seedCost', 'fertilizerCost',
+          'labourCost', 'irrigationCost', 'otherCost', 'expectedYieldQtl',
+          'expectedPricePerQtl', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'cropName', 'areaAcres', 'seedCost', 'fertilizerCost',
+          'labourCost', 'irrigationCost', 'otherCost', 'expectedYieldQtl',
+          'expectedPricePerQtl', 'createdAt', 'updatedAt'
+        ])
+        && data.id == expenseId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.cropName is string && data.cropName.size() >= 1 && data.cropName.size() <= 100
+        && isBoundedCost(data.areaAcres, 10000)
+        && isBoundedCost(data.seedCost, 100000000)
+        && isBoundedCost(data.fertilizerCost, 100000000)
+        && isBoundedCost(data.labourCost, 100000000)
+        && isBoundedCost(data.irrigationCost, 100000000)
+        && isBoundedCost(data.otherCost, 100000000)
+        && isBoundedCost(data.expectedYieldQtl, 1000000)
+        && isBoundedCost(data.expectedPricePerQtl, 1000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityPost(data, postId) {
+      return data.keys().hasAll(['id', 'userId', 'authorName', 'crop', 'region', 'title', 'body', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'authorName', 'crop', 'region', 'title', 'body', 'createdAt', 'updatedAt'])
+        && data.id == postId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.crop is string && data.crop.size() >= 1 && data.crop.size() <= 80
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 100
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityComment(data, postId, commentId) {
+      return data.keys().hasAll(['id', 'postId', 'userId', 'authorName', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'postId', 'userId', 'authorName', 'text', 'createdAt'])
+        && data.id == commentId
+        && isValidId(data.id)
+        && data.postId == postId
+        && isValidId(data.postId)
+        && isValidId(data.userId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityLike(data, postId, likeUserId) {
+      return data.keys().hasAll(['userId', 'postId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'postId', 'createdAt'])
+        && data.userId == likeUserId
+        && isValidId(data.userId)
+        && data.postId == postId
+        && isValidId(data.postId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityReport(data, postId, reportId) {
+      return data.keys().hasAll(['id', 'postId', 'userId', 'reason', 'createdAt'])
+        && data.keys().hasOnly(['id', 'postId', 'userId', 'reason', 'createdAt'])
+        && data.id == reportId
+        && isValidId(data.id)
+        && data.postId == postId
+        && isValidId(data.postId)
+        && isValidId(data.userId)
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'preferredLanguage', 'village',
+          'district', 'state', 'farmSizeAcres', 'soilType',
+          'irrigationMethod', 'mainCropsSummary', 'primarySowingDate',
+          'voiceAutoPlay', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /farms/{cropId} {
+      allow get: if isValidId(cropId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(cropId)
+        && isSignedIn()
+        && isValidFarmCrop(incoming(), cropId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(cropId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidFarmCrop(incoming(), cropId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cropName', 'variety', 'areaAcres', 'sowingDate', 'stage', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(cropId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /reminders/{reminderId} {
+      allow get: if isValidId(reminderId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(reminderId)
+        && isSignedIn()
+        && isValidFarmReminder(incoming(), reminderId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(reminderId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidFarmReminder(incoming(), reminderId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'cropName', 'dueDate', 'completed', 'notes', 'updatedAt'])
+        );
+      allow delete: if isValidId(reminderId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /conversations/{conversationId} {
+      allow get: if isValidId(conversationId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(conversationId)
+        && isSignedIn()
+        && isValidConversation(incoming(), conversationId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(conversationId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidConversation(incoming(), conversationId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'language', 'lastMessage', 'messageCount', 'updatedAt'
+        ]);
+      allow delete: if isValidId(conversationId) && isSignedIn() && existing().userId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isValidId(conversationId) && isValidId(messageId) && isSignedIn()
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.userId == request.auth.uid;
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isValidId(conversationId) && isValidId(messageId)
+          && isSignedIn()
+          && isValidConversationMessage(incoming(), conversationId, messageId)
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/conversations/$(conversationId))
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.userId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(conversationId) && isValidId(messageId) && isSignedIn()
+          && existing().userId == request.auth.uid;
+      }
+    }
+
+    match /cropDiagnoses/{diagnosisId} {
+      allow get: if isValidId(diagnosisId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(diagnosisId)
+        && isSignedIn()
+        && isValidCropDiagnosis(incoming(), diagnosisId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(diagnosisId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /farmExpenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isValidId(expenseId)
+        && isSignedIn()
+        && isValidFarmExpense(incoming(), expenseId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(expenseId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidFarmExpense(incoming(), expenseId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'cropName', 'areaAcres', 'seedCost', 'fertilizerCost',
+          'labourCost', 'irrigationCost', 'otherCost',
+          'expectedYieldQtl', 'expectedPricePerQtl', 'updatedAt'
+        ]);
+      allow delete: if isValidId(expenseId) && isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(postId)
+        && isSignedIn()
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId)
+        && isSignedIn()
+        && existing().userId == request.auth.uid
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'crop', 'region', 'title', 'body', 'updatedAt'
+        ]);
+      allow delete: if isValidId(postId) && isSignedIn() && existing().userId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId) && isSignedIn();
+        allow list: if isSignedIn();
+        allow create: if isValidId(postId) && isValidId(commentId)
+          && isSignedIn()
+          && isValidCommunityComment(incoming(), postId, commentId)
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/communityPosts/$(postId));
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(commentId) && isSignedIn()
+          && existing().userId == request.auth.uid;
+      }
+
+      match /likes/{likeUserId} {
+        allow get: if isValidId(postId) && isValidId(likeUserId) && isSignedIn();
+        allow list: if isSignedIn();
+        allow create: if isValidId(postId) && isValidId(likeUserId)
+          && isOwner(likeUserId)
+          && isValidCommunityLike(incoming(), postId, likeUserId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/communityPosts/$(postId));
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(likeUserId) && isOwner(likeUserId);
+      }
+
+      match /reports/{reportId} {
+        allow get: if isValidId(postId) && isValidId(reportId) && isSignedIn() && existing().userId == request.auth.uid;
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isValidId(postId) && isValidId(reportId)
+          && isSignedIn()
+          && isValidCommunityReport(incoming(), postId, reportId)
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/communityPosts/$(postId));
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(reportId) && isSignedIn() && existing().userId == request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#14532D" />
+  <circle cx="256" cy="256" r="190" fill="#1B6638" />
+  <!-- Microphone capsule -->
+  <rect x="216" y="132" width="80" height="148" rx="40" fill="#FACC15" />
+  <!-- Microphone stand arc -->
+  <path
+    d="M168 242c0 48.6 39.4 88 88 88s88-39.4 88-88"
+    fill="none"
+    stroke="#F8FAF0"
+    stroke-width="24"
+    stroke-linecap="round"
+  />
+  <line x1="256" y1="330" x2="256" y2="386" stroke="#F8FAF0" stroke-width="24" stroke-linecap="round" />
+  <line x1="208" y1="386" x2="304" y2="386" stroke="#F8FAF0" stroke-width="24" stroke-linecap="round" />
+  <!-- Sprouting leaves -->
+  <path
+    d="M256 132c-22-40-72-52-104-28 8 40 46 66 96 58"
+    fill="#22C55E"
+  />
+  <path
+    d="M256 132c22-40 72-52 104-28-8 40-46 66-96 58"
+    fill="#22C55E"
+  />
+</svg>
